@@ -9,13 +9,5 @@
     packages.${system} = {
       default = pkgs.callPackage ./package.nix {};
     };
-    devShells.${system} = {
-      default = pkgs.mkShell {
-        nativeBuildInputs = [
-        ];
-        shellHook = ''
-        '';
-      };
-    };
   };
 }
