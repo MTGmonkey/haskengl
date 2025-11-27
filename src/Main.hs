@@ -18,7 +18,6 @@ main :: IO ()
 main =
   do
     (window, descriptor) <- openWindow "window :)"
-    putTextLn "has window"
     _ <- loop window descriptor update view model
     return ()
 
