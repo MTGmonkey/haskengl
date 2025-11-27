@@ -5,8 +5,9 @@ module Update (update) where
 
 -- IMPORTS --
 
-import Model
 import Relude
+
+import Types
 
 -- UPDATE --
 

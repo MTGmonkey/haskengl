@@ -6,29 +6,31 @@ module Main (main) where
 -- IMPORTS --
 
 import Graphics.UI.GLFW (Window)
-import IO (Descriptor, openWindow, view)
-import Model (Model, model)
 import Relude
 import Relude.Monad (forever)
-import Update (update)
+
+import IO
+import Transforms
+import Types
+import Update
 
 -- MAIN --
 
 main :: IO ()
 main =
   do
-    (window, descriptor) <- openWindow "window :)"
-    _ <- loop window descriptor update view model
+    (window, objects) <- openWindow "window :)"
+    _ <- loop window objects update view model
     return ()
 
 loop
   :: Window
-  -> Descriptor
+  -> DisplayableObjects
   -> (Model -> Model)
-  -> (Window -> Descriptor -> Model -> IO ())
+  -> (Window -> DisplayableObjects -> Model -> IO ())
   -> Model -> IO Model
-loop window descriptor update view model =
+loop window objects update view model =
   do
     let model = update model
-    view window descriptor model
-    loop window descriptor update view model
+    view window objects model
+    loop window objects update view model

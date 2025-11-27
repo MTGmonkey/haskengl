@@ -1,7 +1,7 @@
 {-# LANGUAGE NoImplicitPrelude #-}
 {-# LANGUAGE OverloadedStrings #-}
 
-module IO (Descriptor, openWindow, shutdownWindow, view) where
+module IO (openWindow, shutdownWindow, view) where
 
 -- IMPORTS --
 
@@ -17,29 +17,29 @@ import Foreign.Storable
 
 import LoadShaders
 import Relude
-import Model
+import Types
 
 -- VIEW --
 
 backgroundColor :: GL.Color4 GL.GLfloat
 backgroundColor = GL.Color4 0 0 0 1
 
-view :: GLFW.Window -> Descriptor -> Model -> IO ()
-view window descriptor@(Descriptor vertices firstIndex numVertices) model = do
+view :: GLFW.Window -> DisplayableObjects -> Model -> IO ()
+view window objects model = do
   GL.clearColor $= backgroundColor
   GL.clear [GL.ColorBuffer]
-  GL.bindVertexArrayObject $= Just vertices
-  GL.drawArrays GL.TriangleStrip firstIndex numVertices
+  displayObjects window objects
   GLFW.swapBuffers window
   GLFW.pollEvents
 
 -- SHADER STUFF --
 
-data Descriptor =
-  Descriptor
-    GL.VertexArrayObject
-    GL.ArrayIndex
-    GL.NumArrayIndices
+displayObjects :: GLFW.Window -> DisplayableObjects -> IO (DisplayableObjects)
+displayObjects _ [] = return []
+displayObjects window ((DisplayableObject vertices firstIndex numVertices _ _ primitiveMode):objects) = do
+  GL.bindVertexArrayObject $= Just vertices
+  GL.drawArrays primitiveMode firstIndex numVertices
+  displayObjects window objects
 
 -- INIT RENDERER --
 
@@ -72,8 +72,8 @@ sizeOfArray [] = 0
 sizeOfArray (x:xs) = fromIntegral $ (*) ( 1 + length xs) $ sizeOf x
 
 makeBuffer :: Storable (a GL.GLfloat) => [a GL.GLfloat] -> GL.NumComponents -> GL.GLuint -> IO ()
-makeBuffer array numComponents i = do
-  let vPosition = GL.AttribLocation i
+makeBuffer array numComponents attributeLocation = do
+  let vPosition = GL.AttribLocation attributeLocation
   buffer <- GL.genObjectName
   GL.bindBuffer GL.ArrayBuffer $= Just buffer
   withArray array $ \ptr ->
@@ -81,18 +81,19 @@ makeBuffer array numComponents i = do
   GL.vertexAttribPointer vPosition $=
     (GL.ToFloat, GL.VertexArrayDescriptor numComponents GL.Float 0 (bufferOffset 0))
   GL.vertexAttribArray vPosition $= GL.Enabled
-  
 
-initResources :: IO Descriptor
+initResources :: IO DisplayableObject
 initResources = do
   -- vertices array
   verticesGLArray <- GL.genObjectName
   GL.bindVertexArrayObject $= Just verticesGLArray
-  let verticesDescriptor = Descriptor
-                             verticesGLArray
-                             0
-                             $ fromIntegral
-                               $ length verticesArray
+  let verticesObject = DisplayableObject
+                         verticesGLArray
+                         0
+                         (fromIntegral $ length verticesArray)
+                         2
+                         (GL.AttribLocation 0)
+                         GL.TriangleStrip
 
   makeBuffer verticesArray 2 0
   makeBuffer (generateRGBA $ length verticesArray) 4 1
@@ -105,7 +106,7 @@ initResources = do
   GL.currentProgram $= Just program
 
   -- return descriptor for vertices array
-  return verticesDescriptor
+  return verticesObject
 
 -- INPUT --
 
@@ -115,7 +116,7 @@ keyPressed _ _ _ _ _ = return ()
 
 -- WINDOW --
 
-openWindow :: String -> IO (GLFW.Window, Descriptor)
+openWindow :: String -> IO (GLFW.Window, DisplayableObjects)
 openWindow
   title
   = do
@@ -133,8 +134,8 @@ openWindow
     GLFW.setWindowCloseCallback window (Just shutdownWindow)
     GLFW.setWindowSizeCallback window (Just resizeWindow)
     GLFW.setKeyCallback window (Just keyPressed)
-    descriptor <- initResources
-    return (window, descriptor)
+    object <- initResources
+    return (window, [object])
 
 shutdownWindow :: GLFW.WindowCloseCallback
 shutdownWindow window =

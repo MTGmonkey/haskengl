@@ -1,13 +1,30 @@
 {-# LANGUAGE NoImplicitPrelude #-}
 {-# LANGUAGE OverloadedStrings #-}
 
-module Model (Model, model) where
+module Types (DisplayableObject(..), DisplayableObjects(..), Model, model, Triangle(..), triangle, Point(..), point) where
 
 -- IMPORTS --
+
+import qualified Graphics.Rendering.OpenGL as GL
 
 import Relude
 
 -- TYPES --
+
+-- io --
+
+type DisplayableObjects = [DisplayableObject]
+
+data DisplayableObject =
+  DisplayableObject
+    GL.VertexArrayObject
+    GL.ArrayIndex
+    GL.NumArrayIndices
+    GL.NumComponents
+    GL.AttribLocation
+    GL.PrimitiveMode
+
+-- model --
 
 data Model = Model
                { counter :: Integer
